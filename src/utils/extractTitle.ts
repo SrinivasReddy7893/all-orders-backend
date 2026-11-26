@@ -62,6 +62,10 @@ const NOISE_PATTERNS = [
   /\bcredited\b/i,
   /^enjoy\b/i,
 
+  // table column headings
+  /^(product|item)(\s+(name|details?|description))?$/i,
+  /^(qty|quantity|price|mrp|amount|rate|taxes)(\s*\(.*\))?$/i,
+
   // misc
   /standard delivery/i,
   /cash on delivery/i,
@@ -72,6 +76,10 @@ const NOISE_PATTERNS = [
 const PRICE_LINE = /^(?:price|mrp)?\s*:?\s*(?:₹|rs\.?|inr|\$)\s*[\d,]+/i;
 // Item attribute lines that sit between a product name and its price.
 const ATTRIBUTE_LINE = /^(?:qty|quantity|size|colou?r|variant|sku|style)\b/i;
+// "Price ₹" with the number on the next line.
+const PRICE_LABEL = /^(?:price|mrp)\s*:?\s*(?:₹|rs\.?|inr)?$/i;
+// A bare count in a table row, between the name and its price.
+const COUNT_LINE = /^\d{1,4}$/;
 // "Power Play Nxt Beard Trimmer × 1"
 const INLINE_QUANTITY = /\s[x×]\s?\d+$/i;
 
@@ -124,7 +132,8 @@ const nameAbove = (lines: string[], anchor: number): string | null => {
   const parts: string[] = [];
   for (let i = anchor - 1; i >= 0 && parts.length < MAX_NAME_LINES; i--) {
     const line = lines[i];
-    if (ATTRIBUTE_LINE.test(line) && parts.length === 0) continue; // skip "Size M", "Qty: 1"
+    // skip "Size M", "Qty: 1" and the bare counts of a table row
+    if (parts.length === 0 && (ATTRIBUTE_LINE.test(line) || COUNT_LINE.test(line) || PRICE_LABEL.test(line))) continue;
     if (PRICE_LINE.test(line) || !isLikelyProduct(line)) break;   // previous item / heading
     parts.unshift(line);
   }

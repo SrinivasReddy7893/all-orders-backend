@@ -69,3 +69,24 @@ describe("categoryLabel", () => {
     assert.equal(categoryLabel("PET_SUPPLIES"), "Pet Supplies");
   });
 });
+
+describe("categorizeOrder — medicines", () => {
+  test("a pharmacy order is Health, whatever the names look like", () => {
+    assert.equal(categorizeOrder(["RCINEX CAP", "COMBUTOL 800MG TAB"], "MEDPLUSMART"), "HEALTH");
+    assert.equal(categorizeOrder(["AKNAYBAR BATHING 100GM SOAP"], "MEDPLUSMART"), "HEALTH");
+  });
+  test("a medicine strength marks it on a marketplace", () => {
+    assert.equal(categorizeOrder(["Dolo 650 mg Tablet"], "AMAZON"), "HEALTH");
+  });
+  test("clothes and weights are not medicines", () => {
+    assert.equal(categorizeOrder(["Cotton Cap Black"], "AJIO"), "APPAREL");
+    assert.equal(categorizeOrder(["Basmati Rice 5kg"], "BIGBASKET"), "GROCERIES");
+  });
+});
+
+describe("categorizeOrder — cooked rice is food", () => {
+  test("a rice box is Food, a bag of rice is Groceries", () => {
+    assert.equal(categorizeOrder(["Butter Chicken Rice Box"], "SWIGGY"), "FOOD");
+    assert.equal(categorizeOrder(["Basmati Rice 5kg"], "SWIGGY"), "GROCERIES");
+  });
+});

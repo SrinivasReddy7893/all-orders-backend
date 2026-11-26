@@ -80,3 +80,36 @@ describe("extractTitles — from the subject line", () => {
     assert.deepEqual(extractTitles("", "Your Order for Noise ColorFit Pro 4 Smartwatch has been successfully placed"), ["Noise ColorFit Pro 4 Smartwatch"]);
   });
 });
+
+// A pharmacy order laid out as a table (MedPlus): column headings, then each
+// item as name, two counts, MRP, discount and total.
+describe("extractTitles — table of items", () => {
+  const body = [
+    "Product Name", "Qty (Packs)", "Qty (Units)", "MRP (Packs)", "Discount", "Total",
+    "AKURIT 3 TAB", "2", "20", "Rs. 56.95", "Rs. 11.39 (10%)", "Rs. 113.90",
+    "CLINDAC A 1% 20GM GEL", "1", "1", "Rs. 225", "Rs. 22.50 (10%)", "Rs. 225.00",
+    "Cart Total:", "Rs. 338.90", "Delivery Charges:", "Rs. 20.00", "Grand Total:", "Rs. 681.27",
+  ].join("\n");
+
+  test("takes each item name, never the column heading", () => {
+    assert.deepEqual(extractTitles(body), ["AKURIT 3 TAB", "CLINDAC A 1% 20GM GEL"]);
+  });
+});
+
+describe("extractTitles — headings above the first item", () => {
+  test("keeps the dish and drops the Quantity / Price headings", () => {
+    const body = ["Item Name", "Quantity", "Price", "Butter Chicken Rice Box", "1", "₹ 121"].join("\n");
+    assert.deepEqual(extractTitles(body), ["Butter Chicken Rice Box"]);
+  });
+});
+
+describe("extractTitles — price label on its own line", () => {
+  test("takes the item name, not the size and price lines under it (AJIO)", () => {
+    const body = [
+      "Checked Shirt with Patch Pocket", "Size 39 Qty 1 Colour Black", "Price ₹", "₹349.00",
+      "Men Self-Weaved Slim Fit Shirt", "Size 39 Qty 1 Colour Black", "Price ₹", "₹324.00",
+      "Sub Total ₹673.00",
+    ].join("\n");
+    assert.deepEqual(extractTitles(body), ["Checked Shirt with Patch Pocket", "Men Self-Weaved Slim Fit Shirt"]);
+  });
+});
