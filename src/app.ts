@@ -13,6 +13,7 @@ import orderRouter from "./routes/order.routes";
 import categoryRouter from "./routes/category.routes";
 import trackingRouter from "./routes/tracking.routes";
 import messageRouter from "./routes/message.routes";
+import legalRouter from "./routes/legal.routes";
 
 const app = express();
 const baseRouter = express.Router();
@@ -34,6 +35,9 @@ app.use((req, _res, next) => {
   req.body ??= {};
   next();
 });
+
+// Public pages: Terms, Privacy Policy and how to delete an account.
+app.use("/legal", rateLimiter, legalRouter);
 
 app.use("/api/v1", rateLimiter, baseRouter);
 
