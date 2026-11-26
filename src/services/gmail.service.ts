@@ -14,11 +14,14 @@ import { extractExpectedDelivery } from "../utils/extractExpectedDelivery";
 import { getAuthorizedGmailClient } from "./google.service";
 import { logger } from "../utils/logger";
 import {
+  FINANCE_DOMAINS,
   OrderEmail,
   buildFingerprint,
   detectStatus,
+  dropFinanceOrders,
   detectVendor,
   extractOrderId,
+  isFinanceEmail,
   isOrderEmail,
   mergeOrders,
 } from "./orderParser";
@@ -40,6 +43,7 @@ const SUBJECT_KEYWORDS = [
 const EXCLUDED_SENDERS = [
   "payu.in", "razorpay.com", "billdesk.com", "ccavenue.com", "cashfree.com",
   "docs.google.com",
+  ...FINANCE_DOMAINS,
 ];
 
 const EXCLUDED_SUBJECT_WORDS = [
@@ -100,6 +104,7 @@ const parseMessage = (message: gmail_v1.Schema$Message): OrderEmail | null => {
     carrier: shipment.carrier,
     trackingUrl: shipment.trackingUrl,
     expectedDelivery: expected?.toISOString() ?? null,
+    isFinance: isFinanceEmail(from, subject, snippet),
     logoUrl: extractBrandLogo(getEmailHtml(message.payload), { vendor, from }),
     title: titles[0] ?? null,
     titles,
@@ -154,7 +159,7 @@ export const fetchOrdersFromGmail = async (
     }
   }
 
-  const merged = mergeOrders(parsed).sort((a, b) => b.date.localeCompare(a.date));
+  const merged = mergeOrders(dropFinanceOrders(parsed)).sort((a, b) => b.date.localeCompare(a.date));
 
   logger.info(
     `Gmail sync for ${connectedAccount.email}: ${ids.length} matched, ${parsed.length} order emails, ${merged.length} orders`

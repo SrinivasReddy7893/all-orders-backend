@@ -4,7 +4,9 @@ import {
   OrderEmail,
   detectStatus,
   detectVendor,
+  dropFinanceOrders,
   extractOrderId,
+  isFinanceEmail,
   isOrderEmail,
   mergeOrders,
 } from "./orderParser";
@@ -254,5 +256,42 @@ describe("isOrderEmail", () => {
 
   test("rejects abandoned-cart reminders", () => {
     assert.equal(isOrderEmail("Complete your order", "You left items in your cart"), false);
+  });
+});
+
+describe("isFinanceEmail", () => {
+  test("slice's loan transfers are not orders", () => {
+    assert.ok(isFinanceEmail("slice <noreply@sliceit.com>", "Borrow order confirmed!", ""));
+    assert.ok(isFinanceEmail("slice <no-reply@slice.bank.in>", "Borrow order confirmed!", ""));
+  });
+  test("a courier delivering a slice card is not an order either", () => {
+    assert.ok(
+      isFinanceEmail(
+        "Shiprocket <info@net.shiprocket.in>",
+        "Order Delivered: Your Order #123 containing Slice Card has been delivered",
+        ""
+      )
+    );
+  });
+  test("licensed banks and brokers are skipped", () => {
+    assert.ok(isFinanceEmail("alerts@hdfc.bank.in", "Order placed", ""));
+    assert.ok(isFinanceEmail("noreply@mailer.groww.in", "Your order is executed", ""));
+  });
+  test("shops are still read, even when they mention a bank", () => {
+    assert.ok(!isFinanceEmail("orders@ajio.com", "Order Delivered - Men Checked Shirt", "Paid by bank card"));
+    assert.ok(!isFinanceEmail("no-reply@swiggy.in", "Your Swiggy order was delivered", "No cost EMI offers from your bank"));
+    assert.ok(!isFinanceEmail("shop@notsliceit.com", "Your order has shipped", ""));
+  });
+});
+
+describe("dropFinanceOrders", () => {
+  test("drops a finance order's other emails too, and keeps the rest", () => {
+    const kept = dropFinanceOrders([
+      { id: "card-delivered", orderId: "165", isFinance: true },
+      { id: "card-delayed", orderId: "165", isFinance: false },
+      { id: "shirt", orderId: "EX1", isFinance: false },
+      { id: "unnumbered", orderId: null, isFinance: false },
+    ]);
+    assert.deepEqual(kept.map((e) => e.id), ["shirt", "unnumbered"]);
   });
 });

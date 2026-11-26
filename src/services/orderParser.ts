@@ -41,6 +41,7 @@ export type OrderEmail = {
   trackingUrl: string | null;
   expectedDelivery?: string | null; // delivery date the email promises (ISO)
   logoUrl?: string | null;          // the brand's own logo, if this email carries it
+  isFinance?: boolean;              // from a bank or lender, so not shopping
   orderedAt?: string;      // set by mergeOrders: date of the order's first email
   events?: OrderEvent[];   // set by mergeOrders: one per email, oldest first
 };
@@ -103,6 +104,38 @@ export const detectVendor = (from: string, subject: string): string => {
     }
   }
   return vendorFromSender(from);
+};
+
+// ─────────────────────────────────────────────
+// NOT SHOPPING: FINANCE EMAILS
+// ─────────────────────────────────────────────
+// Banks, lenders and brokers talk about "orders" too (a loan transfer, a
+// share trade), and none of them is something the user bought.
+
+export const FINANCE_DOMAINS = [
+  "sliceit.com", "slice.bank.in",
+  "kreditbee.in", "moneyview.in", "navi.com",
+  "zerodha.com", "groww.in", "upstox.com",
+];
+
+// Wording that marks a finance message even when a courier sends it.
+const FINANCE_WORDS = /\bslice\s+(card|borrow)\b|\bborrow\s+order\b|\btransferred\b[^.]{0,60}\bto\s+your\s+bank\s+account\b/i;
+
+export const isFinanceEmail = (from: string, subject: string, snippet: string): boolean => {
+  const host = from.match(/@([\w.-]+)/)?.[1]?.toLowerCase() ?? "";
+  // ".bank.in" is reserved for licensed Indian banks.
+  const bank = host.endsWith(".bank.in");
+  const listed = FINANCE_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+  return bank || listed || FINANCE_WORDS.test(`${subject}\n${snippet}`);
+};
+
+/**
+ * Removes finance emails, and every other email about the same order number:
+ * a courier's "delayed" note for a bank card never names the bank.
+ */
+export const dropFinanceOrders = <T extends { orderId: string | null; isFinance?: boolean }>(emails: T[]): T[] => {
+  const blocked = new Set(emails.filter((e) => e.isFinance && e.orderId).map((e) => e.orderId));
+  return emails.filter((e) => !e.isFinance && !(e.orderId && blocked.has(e.orderId)));
 };
 
 // ─────────────────────────────────────────────
