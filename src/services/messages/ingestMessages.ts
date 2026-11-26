@@ -65,6 +65,7 @@ const applyMessage = async (userId: string, message: IncomingMessage): Promise<O
       data: {
         status: advance ? parsed.status : order.status,
         deliveredAt: advance && parsed.status === "DELIVERED" ? receivedAt : order.deliveredAt,
+        cancelledAt: advance && parsed.status === "CANCELLED" ? receivedAt : order.cancelledAt,
         trackingNumber: order.trackingNumber ?? parsed.trackingNumber,
         carrierCode: order.carrierCode ?? parsed.carrier?.code ?? null,
         carrierName: order.carrierName ?? parsed.carrier?.name ?? null,
@@ -91,6 +92,7 @@ const applyMessage = async (userId: string, message: IncomingMessage): Promise<O
       category,
       orderedAt: receivedAt,
       deliveredAt: parsed.status === "DELIVERED" ? receivedAt : undefined,
+      cancelledAt: parsed.status === "CANCELLED" ? receivedAt : undefined,
       amount: parsed.amount,
       currency: parsed.currency,
       trackingNumber: parsed.trackingNumber,
