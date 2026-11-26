@@ -60,6 +60,16 @@ export const listMailboxes = async (userId: string) => {
   return rows.map(({ _count, ...row }) => ({ ...row, orderCount: _count.orders }));
 };
 
+/** Best effort: tell Google to drop our access too. Never blocks a removal. */
+export const revokeGoogleAccess = async (encryptedRefreshToken: string, accountId: string) => {
+  try {
+    const token = decryptSecret(encryptedRefreshToken);
+    if (token) await createOAuthClient().revokeToken(token);
+  } catch (error) {
+    logger.warn(`Could not revoke Google access for mailbox ${accountId}`, error);
+  }
+};
+
 /**
  * Remove a mailbox and the orders that were found only there. Orders also
  * found in another mailbox, or added another way (phone messages), stay.
@@ -86,14 +96,7 @@ export const disconnectMailbox = async (userId: string, accountId: string) => {
     return orphans.length;
   });
 
-  // Best effort: tell Google to drop our access too.
-  try {
-    const client = createOAuthClient();
-    const token = decryptSecret(account.googleRefreshToken);
-    if (token) await client.revokeToken(token);
-  } catch (error) {
-    logger.warn(`Could not revoke Google access for mailbox ${accountId}`, error);
-  }
+  await revokeGoogleAccess(account.googleRefreshToken, accountId);
 
   return { removedOrders: removed };
 };

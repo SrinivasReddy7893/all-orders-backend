@@ -1,5 +1,6 @@
 import prisma from "../config/prisma";
 import { AppError } from "../utils/AppError";
+import { revokeGoogleAccess } from "./mailbox.service";
 import type { Prisma } from "../../generated/prisma/client";
 
 interface UpdateProfileInput {
@@ -79,15 +80,34 @@ export const updateProfileService = async ({
   return updatedUser;
 };
 
+/**
+ * Permanently delete an account. Sessions, orders (with their timelines),
+ * mailboxes and the phone-message log go with the user (onDelete: Cascade);
+ * sign-in codes are keyed by phone, so they are removed here. Google access
+ * is revoked for every mailbox once the data is gone.
+ */
 export const deleteUserService = async (userId: string) => {
-  // Sessions, orders (with their timelines), the Gmail connection and the
-  // phone-message log are deleted with the user (onDelete: Cascade).
-  const { count } = await prisma.user.deleteMany({ where: { id: userId } });
-  if (count === 0) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      phone: true,
+      connectedEmails: { select: { id: true, googleRefreshToken: true } },
+    },
+  });
+  if (!user) {
     throw new AppError("User not found", 404, "USER_NOT_FOUND");
   }
 
+  await prisma.$transaction([
+    prisma.otp.deleteMany({ where: { phone: user.phone ?? "" } }),
+    prisma.user.delete({ where: { id: userId } }),
+  ]);
+
+  await Promise.all(
+    user.connectedEmails.map((m) => revokeGoogleAccess(m.googleRefreshToken, m.id))
+  );
+
   return {
-    message: "User deleted successfully",
+    message: "Account deleted",
   };
 };
