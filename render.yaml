@@ -1,0 +1,46 @@
+# Render Blueprint for the All Orders backend (free plan, for testing).
+# The database is NOT here: Render's free Postgres expires after 30 days, so use a
+# free Neon database and paste its connection string as DATABASE_URL.
+services:
+  - type: web
+    name: all-orders-api
+    runtime: node
+    plan: free
+    # Dev dependencies are needed: the build uses TypeScript and Prisma.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # Free web services have no pre-deploy command, so migrations run at start.
+    startCommand: npm run start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.12.0
+      # How many proxies sit in front of the server. Check after deploy: open
+      # /api/v1/health on your phone; clientIp must be YOUR address, not the same
+      # for everyone. If it is not, try 2.
+      - key: TRUST_PROXY
+        value: "1"
+      # Generated once and kept, never reuse your local keys. Do not change
+      # TOKEN_ENCRYPTION_KEY later: it would make saved Gmail access unreadable.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      # Set these in the Render dashboard (never commit them).
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # https://<your-service>.onrender.com/api/v1/auth/google/callback
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      # The server's own address; the mobile app does not use CORS.
+      - key: CORS_ORIGINS
+        sync: false
+      # TEST ONLY until an SMS provider is connected: "true" puts sign-in codes in
+      # Render's logs, so only for a small private group. Leave "false" otherwise.
+      - key: OTP_IN_LOGS
+        sync: false
