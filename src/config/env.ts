@@ -23,6 +23,21 @@ const schema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     GOOGLE_REDIRECT_URI: z.string().url(),
 
+    // Proxies in front of the server (a host's load balancer). 0 = none (local);
+    // a number = that many hops to trust for the client's IP. Wrong values make
+    // every user share one rate limit, so verify at /api/v1/health after deploy.
+    TRUST_PROXY: z
+      .string()
+      .default("0")
+      .transform((v) => (/^\d+$/.test(v.trim()) ? Number(v) : v.trim())),
+
+    // Test-only: write sign-in codes to the server log in production, until an
+    // SMS provider is connected. Anyone who can read the logs can sign in as anyone.
+    OTP_IN_LOGS: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
+
     // Frontend origins allowed to call the API, comma-separated.
     CORS_ORIGINS: z
       .string()

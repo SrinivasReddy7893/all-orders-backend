@@ -23,7 +23,10 @@ app.use(helmet());
 
 // CORS: only the configured frontend origins. With none configured in
 // development, any origin is allowed so local tools work (production requires a list).
-const { CORS_ORIGINS, NODE_ENV } = env();
+const { CORS_ORIGINS, NODE_ENV, TRUST_PROXY } = env();
+
+// Behind a host's proxy, read the real client IP (rate limits are per IP).
+app.set("trust proxy", TRUST_PROXY);
 app.use(cors({ origin: CORS_ORIGINS.length ? CORS_ORIGINS : NODE_ENV !== "production" }));
 
 // 1 MB fits a full POST /messages batch (100 messages).

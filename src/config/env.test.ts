@@ -12,6 +12,20 @@ const valid = {
   GOOGLE_REDIRECT_URI: "http://localhost:4000/api/v1/auth/google/callback",
 };
 
+describe("parseEnv: hosting settings", () => {
+  test("trusts no proxy by default, and reads a hop count as a number", () => {
+    assert.equal(parseEnv(valid).TRUST_PROXY, 0);
+    assert.equal(parseEnv({ ...valid, TRUST_PROXY: "1" }).TRUST_PROXY, 1);
+    assert.equal(parseEnv({ ...valid, TRUST_PROXY: "loopback" }).TRUST_PROXY, "loopback");
+  });
+
+  test("sign-in codes stay out of the logs unless asked", () => {
+    assert.equal(parseEnv(valid).OTP_IN_LOGS, false);
+    assert.equal(parseEnv({ ...valid, OTP_IN_LOGS: "true" }).OTP_IN_LOGS, true);
+    assert.throws(() => parseEnv({ ...valid, OTP_IN_LOGS: "yes" }), /OTP_IN_LOGS/);
+  });
+});
+
 describe("parseEnv", () => {
   test("accepts a complete configuration and applies defaults", () => {
     const env = parseEnv(valid);
