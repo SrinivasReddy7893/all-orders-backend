@@ -16,11 +16,11 @@ services:
         value: production
       - key: NODE_VERSION
         value: 22.12.0
-      # How many proxies sit in front of the server. Check after deploy: open
-      # /api/v1/health on your phone; clientIp must be YOUR address, not the same
-      # for everyone. If it is not, try 2.
+      # Render sits behind Cloudflare, so two proxies are in front of the server
+      # (checked live: 1 showed Render's internal 10.x address). After any change,
+      # open /api/v1/health from your phone: clientIp must be YOUR address.
       - key: TRUST_PROXY
-        value: "1"
+        value: "2"
       # Generated once and kept, never reuse your local keys. Do not change
       # TOKEN_ENCRYPTION_KEY later: it would make saved Gmail access unreadable.
       - key: JWT_SECRET
