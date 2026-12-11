@@ -16,11 +16,11 @@ services:
         value: production
       - key: NODE_VERSION
         value: 22.12.0
-      # Render sits behind Cloudflare, so two proxies are in front of the server
-      # (checked live: 1 showed Render's internal 10.x address). After any change,
-      # open /api/v1/health from your phone: clientIp must be YOUR address.
+      # Checked live on Render: 1 showed its internal 10.x address and 2 showed a
+      # Cloudflare 172.68.x address, so the client is three hops away. After any
+      # change, open /api/v1/health from your phone: clientIp must be YOUR address.
       - key: TRUST_PROXY
-        value: "2"
+        value: "3"
       # Generated once and kept, never reuse your local keys. Do not change
       # TOKEN_ENCRYPTION_KEY later: it would make saved Gmail access unreadable.
       - key: JWT_SECRET
