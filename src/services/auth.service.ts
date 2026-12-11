@@ -4,6 +4,7 @@ import prisma from "../config/prisma";
 import { env } from "../config/env";
 import { AppError } from "../utils/AppError";
 import { logger } from "../utils/logger";
+import { deliverOtp } from "./otpDelivery";
 import { MAX_OTP_ATTEMPTS, OTP_RESEND_COOLDOWN_MS, OTP_TTL_MS, generateOtp, hashOtp, otpMatches } from "./otp";
 
 const ACCESS_TOKEN_TTL = "15m";
@@ -36,8 +37,13 @@ export const sendOtpService = async (phone: string) => {
     data: { phone, code: hashOtp(otp), expiresAt: new Date(Date.now() + OTP_TTL_MS) },
   });
 
-  // No SMS provider yet: the code is only shown in development logs, never in production.
-  if (env().NODE_ENV !== "production") logger.info(`OTP for ${phone}: ${otp}`);
+  // No SMS provider yet: see deliverOtp for where the code goes.
+  try {
+    deliverOtp(phone, otp, { production: env().NODE_ENV === "production", inLogs: env().OTP_IN_LOGS });
+  } catch (error) {
+    await prisma.otp.deleteMany({ where: { phone } });
+    throw error;
+  }
 
   return { message: "OTP sent successfully" };
 };
